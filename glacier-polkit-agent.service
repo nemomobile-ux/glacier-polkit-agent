@@ -1,6 +1,7 @@
 [Unit]
 Description=Polkit agent
-After=lipstick.service
+PartOf=graphical-session.target
+After=graphical-session.target
 
 [Service]
 Type=simple
