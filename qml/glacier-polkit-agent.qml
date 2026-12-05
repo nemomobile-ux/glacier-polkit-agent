@@ -31,6 +31,7 @@
 
 import QtQuick
 import QtQuick.Window
+import Nemo
 import Nemo.Controls
 
 
