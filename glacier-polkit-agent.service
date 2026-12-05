@@ -1,5 +1,5 @@
 [Unit]
-Description=Polkit agent
+Description=Glacier UX Polkit agent
 PartOf=graphical-session.target
 After=graphical-session.target
 
@@ -9,6 +9,5 @@ ExecStart=/usr/bin/glacier-polkit-agent
 Restart=on-failure
 TimeoutStartSec=240
 
-
 [Install]
-WantedBy=graphical-session.target
+WantedBy=user-session.target
