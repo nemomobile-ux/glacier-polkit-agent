@@ -26,6 +26,12 @@ Item {
         return findItem(dialog.contentItem, item => item.text === text && item.visible)
     }
 
+    SignalSpy {
+        id: closeSpy
+        target: polkitInterface
+        signalName: "closeAuthWindow"
+    }
+
     TestCase {
         name: "PasswordPrompt"
         when: windowShown
@@ -72,6 +78,19 @@ Item {
             // keyClick() would type into the test window, not into the dialog
             field.text = "x"
             verify(accept.enabled, "a one-character password can be sent")
+        }
+
+        function test_cancelClosesDialog() {
+            testHelper.request(["root"])
+            const field = root.findItem(root.dialog.contentItem,
+                item => item.echoMode === TextInput.Password)
+            field.text = "typed"
+            closeSpy.clear()
+            // mouseClick() would click into the test window, not into the dialog
+            root.findText("Cancel").clicked()
+            compare(closeSpy.count, 1, "the window is closed")
+            verify(testHelper.completed(), "polkitd has the answer")
+            compare(field.text, "", "the typed password is gone")
         }
     }
 }

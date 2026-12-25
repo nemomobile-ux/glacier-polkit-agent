@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+// Before Qt, whose "signals" macro breaks the GIO headers
+#include <gio/gio.h>
+
 #include <QQmlContext>
 #include <QQmlEngine>
 #include <QtQuickTest>
 
+#include <polkit-qt6-1/PolkitQt1/Agent/Session>
 #include <polkit-qt6-1/PolkitQt1/Details>
 #include <polkit-qt6-1/PolkitQt1/Identity>
 
@@ -22,8 +26,16 @@ public:
         for (const QString& name : userNames) {
             identities.append(PolkitQt1::UnixUserIdentity(name));
         }
+        m_completed = false;
+        GSimpleAsyncResult* result = g_simple_async_result_new(nullptr, &Setup::resultReady, this, nullptr);
         m_interface->initiateAuthentication("org.nemomobile.test", "Authentication is needed to test", "",
-            PolkitQt1::Details(), "cookie", identities, nullptr);
+            PolkitQt1::Details(), "cookie", identities, new PolkitQt1::Agent::AsyncResult(result));
+    }
+
+    // Whether the agent has given polkitd its answer to the last request
+    Q_INVOKABLE bool completed()
+    {
+        return m_completed;
     }
 
     Q_INVOKABLE QString ownUser()
@@ -40,7 +52,13 @@ public slots:
     }
 
 private:
+    static void resultReady(GObject*, GAsyncResult*, gpointer setup)
+    {
+        static_cast<Setup*>(setup)->m_completed = true;
+    }
+
     PolkitInterface* m_interface = nullptr;
+    bool m_completed = false;
 };
 
 QUICK_TEST_MAIN_WITH_SETUP(glacierpolkitagent, Setup)

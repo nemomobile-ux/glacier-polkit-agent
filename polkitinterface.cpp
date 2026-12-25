@@ -140,8 +140,18 @@ void PolkitInterface::accepted(QString password)
 
 void PolkitInterface::rejected()
 {
-    initSession();
-    m_session->cancel();
+    if (m_session != nullptr) {
+        // The cancelled session reports a failure, which would show the window again
+        disconnect(m_session, nullptr, this, nullptr);
+        m_session->cancel();
+        m_session->deleteLater();
+        m_session = nullptr;
+    }
+    if (m_asyncResult != nullptr) {
+        m_asyncResult->setCompleted();
+        m_asyncResult = nullptr;
+    }
+    emit closeAuthWindow();
 }
 
 void PolkitInterface::selectUser(int index)
