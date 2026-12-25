@@ -48,11 +48,14 @@ class PolkitInterface : public PolkitQt1::Agent::Listener {
 
     Q_PROPERTY(QString message READ message NOTIFY messageChanged)
     Q_PROPERTY(QString user READ user NOTIFY userChanged)
+    Q_PROPERTY(QStringList users READ users NOTIFY usersChanged)
 
 public:
     explicit PolkitInterface(QObject* parent = 0);
     QString message() { return m_message; }
     QString user() { return m_user; }
+    QStringList users() { return m_users; }
+    Q_INVOKABLE void selectUser(int index);
 
 signals:
     void openAuthWindow();
@@ -60,6 +63,7 @@ signals:
 
     void messageChanged();
     void userChanged();
+    void usersChanged();
     void iconChanged();
 
 public slots:
@@ -85,10 +89,12 @@ public slots:
 private:
     QString m_message;
     QString m_user;
+    QStringList m_users;
 
     QString m_cookie;
 
     PolkitQt1::Identity m_currentIdentity;
+    PolkitQt1::Identity::List m_identities;
     PolkitQt1::Agent::AsyncResult* m_asyncResult;
     PolkitQt1::Agent::Session* m_session;
 
