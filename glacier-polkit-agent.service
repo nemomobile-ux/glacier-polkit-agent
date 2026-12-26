@@ -5,6 +5,8 @@ After=graphical-session.target
 
 [Service]
 Type=simple
+# A user service lacks the QT_IM_MODULE that lipstick gives the apps it starts
+Environment=QT_IM_MODULE=Maliit
 ExecStart=/usr/bin/glacier-polkit-agent
 Restart=on-failure
 TimeoutStartSec=240
