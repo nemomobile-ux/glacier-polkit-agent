@@ -32,6 +32,8 @@
 #include "polkitinterface.h"
 #include "polkitAuthAgentAdaptor.h"
 
+#include <unistd.h>
+
 PolkitInterface::PolkitInterface(QObject* parent)
     : PolkitQt1::Agent::Listener(parent)
     , m_message("")
@@ -59,7 +61,6 @@ void PolkitInterface::initiateAuthentication(const QString& actionId,
     const PolkitQt1::Identity::List& identities,
     PolkitQt1::Agent::AsyncResult* result)
 {
-    m_currentIdentity = identities.first();
     m_asyncResult = result;
     m_cookie = cookie;
 
@@ -68,10 +69,19 @@ void PolkitInterface::initiateAuthentication(const QString& actionId,
         emit messageChanged();
     }
 
-    if (m_user != formalizeUser(identities.first())) {
-        m_user = formalizeUser(identities.first());
-        emit userChanged();
+    // polkit lists root or the members of an admin group; preselect the own account if it is listed
+    const QString ownIdentity = PolkitQt1::UnixUserIdentity(getuid()).toString();
+    int ownIndex = 0;
+    m_identities = identities;
+    m_users.clear();
+    for (int i = 0; i < identities.size(); i++) {
+        m_users.append(formalizeUser(identities.at(i)));
+        if (identities.at(i).toString() == ownIdentity) {
+            ownIndex = i;
+        }
     }
+    selectUser(ownIndex);
+    emit usersChanged();
 
     emit openAuthWindow();
 }
@@ -132,6 +142,18 @@ void PolkitInterface::rejected()
 {
     initSession();
     m_session->cancel();
+}
+
+void PolkitInterface::selectUser(int index)
+{
+    if (index < 0 || index >= m_identities.size()) {
+        return;
+    }
+    m_currentIdentity = m_identities.at(index);
+    if (m_user != m_users.at(index)) {
+        m_user = m_users.at(index);
+        emit userChanged();
+    }
 }
 
 void PolkitInterface::setUser(PolkitQt1::Identity newUser)

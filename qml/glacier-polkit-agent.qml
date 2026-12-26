@@ -60,13 +60,26 @@ ApplicationWindow {
             Label {
                 id: messageLabel
                 width: parent.width
+                text: polkitInterface.message
                 wrapMode: Text.WordWrap
                 horizontalAlignment: Text.AlignHCenter
                 font.pixelSize: Theme.fontSizeMedium
             }
 
-            Label{
-                text: qsTr("Enter you password:")
+            // Shown when polkit accepts more than one account, for example several members of the admin group
+            ButtonRow {
+                id: userRow
+                visible: polkitInterface.users.length > 1
+                model: ListModel {
+                    id: userModel
+                }
+                onCurrentIndexChanged: polkitInterface.selectUser(currentIndex)
+            }
+
+            Label {
+                width: parent.width
+                text: qsTr("Password for %1:").arg(polkitInterface.user)
+                wrapMode: Text.WordWrap
                 font.pixelSize: Theme.fontSizeSmall
             }
 
@@ -96,7 +109,7 @@ ApplicationWindow {
         Button {
             id: accept
             text: qsTr("Accept")
-            enabled: password.text.length > 3 ? true : false
+            enabled: password.text.length > 0
             width: parent.width / 2
             height: Theme.itemHeightLarge
             primary: true
@@ -113,8 +126,12 @@ ApplicationWindow {
 
     Connections{
         target: polkitInterface
-        function onMessageChanged() {
-            messageLabel.text = polkitInterface.message
+        function onUsersChanged() {
+            userModel.clear()
+            for (const name of polkitInterface.users) {
+                userModel.append({ "name": name })
+            }
+            userRow.currentIndex = polkitInterface.users.indexOf(polkitInterface.user)
         }
     }
 }

@@ -36,20 +36,33 @@ add_custom_command(OUTPUT polkitAuthAgentAdaptor.h polkitAuthAgentAdaptor.cpp
     COMMAND ${QDBUSXML2CPP} -c PolkitAuthAgentAdaptor -a polkitAuthAgentAdaptor.h:polkitAuthAgentAdaptor.cpp ${CMAKE_CURRENT_SOURCE_DIR}/org.nemomobile.polkitAuthAgent.xml)
 
 
-add_executable(glacier-polkit-agent
-    main.cpp
+# The agent without its window, for the tests too
+add_library(polkitagent STATIC
     polkitinterface.h
     polkitinterface.cpp
     polkitAuthAgentAdaptor.cpp
     polkitAuthAgentAdaptor.h)
 
-target_link_libraries(glacier-polkit-agent
+target_include_directories(polkitagent PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR})
+target_link_libraries(polkitagent PUBLIC
     Qt6::Core
+    Qt6::DBus
+    PkgConfig::POLKITQT6)
+
+add_executable(glacier-polkit-agent
+    main.cpp)
+
+target_link_libraries(glacier-polkit-agent
+    polkitagent
     Qt6::Qml
     Qt6::Quick
-    Qt6::DBus
-    Glacier::App
-    PkgConfig::POLKITQT6)
+    Glacier::App)
+
+option(BUILD_TESTS "Build the tests" OFF)
+if(BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
 
 install(TARGETS glacier-polkit-agent RUNTIME
     DESTINATION /usr/bin/)
