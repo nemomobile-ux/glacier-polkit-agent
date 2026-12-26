@@ -102,6 +102,7 @@ ApplicationWindow {
             }
 
             onClicked: {
+                password.text = ""
                 polkitInterface.rejected();
             }
         }
